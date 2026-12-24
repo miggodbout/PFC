@@ -162,16 +162,50 @@ test('on a network that blocks normal saves, long edits go in small enough piece
   assert.equal(left.held, true);
 });
 
-/* A KNOWN FAULT, NOT FIXED YET. Each open screen remembers the queue as it was
-   when it loaded. If two screens are alive at once (two tabs, or one the phone
-   kept ready behind the Back button), the older one saves over the newer
-   one's unsent work. Remove "todo" when it is fixed. */
-test('two open screens do not erase each other\'s unsent work', { todo: 'known fault, see comment' }, async () => {
-  const { phone, page: unitScreen } = setUp();
+/* Each open screen used to remember the queue as it was when it loaded, so an
+   older screen (a second tab, or a page behind the Back button) saved over the
+   newer one's unsent work. */
+test('two open screens do not erase each other\'s unsent work', async () => {
+  const { server, phone, page: unitScreen } = setUp();
   phone.signal = 'offline';
   const logScreen = phone.open();
   logScreen.logIssue('b1', { unit: '101', phase: 'phase1', item: 'doors' });
-  unitScreen.fire('pageshow', { persisted: true });         // back to the first screen
   unitScreen.setStatus('b1', '101', 'trim', 'complete');
   assert.equal(Object.keys(phone.savedQueue()).length, 2);
+
+  phone.signal = 'good';
+  unitScreen.fire('online');
+  await settle();
+  assert.equal(server.building('b1').records.length, 1);
+  assert.equal(server.building('b1').status[101].trim, 'complete');
+});
+
+test('an older screen does not send an old choice over a newer one', async () => {
+  const { server, phone, page: oldScreen } = setUp();
+  phone.signal = 'offline';
+  oldScreen.setStatus('b1', '101', 'doors', 'in_progress');
+  await phone.clock.advance(1000);
+  const newScreen = phone.open();
+  newScreen.setStatus('b1', '101', 'doors', 'complete');
+  phone.signal = 'good';
+  newScreen.fire('online');
+  await settle();
+  oldScreen.fire('online');
+  await settle();
+  assert.equal(server.building('b1').status[101].doors, 'complete');
+});
+
+test('coming back to an open screen shows an issue logged on another one', async () => {
+  const { phone, page: unitScreen } = setUp();
+  await unitScreen.app.fetchProject('b1');
+  const flags = () => unitScreen.app.countFlags(unitScreen.app.Store.project('b1'), { unit: '101' }).deficiency;
+  assert.equal(flags(), 0);
+  phone.signal = 'offline';
+  phone.open().logIssue('b1', { unit: '101', phase: 'phase1', item: 'doors' });
+
+  let redrawn = 0;
+  unitScreen.app.Queue.onChange(() => { redrawn += 1; });
+  unitScreen.fire('pageshow', { persisted: true });
+  assert.ok(redrawn > 0);
+  assert.equal(flags(), 1);
 });

@@ -472,8 +472,8 @@ Use `MAJOR.MINOR.PATCH`. Never use `v1`, `v2` style names for a milestone again 
 - **PATCH** (`0.1.1` → `0.1.2`) — fixes only, inside a milestone. No new features.
 - **1.0** — reached when the crew uses PFC Control daily as the primary tool. It marks trust, not a feature count.
 
-Current: PFC Control `0.2.1`. Camera app `0.1.2`. Last shipped Control
-release: `0.2.1`, on 2026-08-15.
+Current: PFC Control `0.2.3`. Camera app `0.1.2`. Last shipped Control
+release: `0.2.3`, on 2026-12-24.
 
 ### Mid-build versions, and the counter that feeds the cache
 
@@ -631,7 +631,9 @@ Two exceptions, both deliberate:
   `.scratch/test-week-triage.md`. Three of the fourteen shared one root cause —
   the app read a weak signal as a refused write. See `hasReachedServer()` in
   `control/shared/common.js`.
-- 0.2.3: **the cold-start fix, pending one measurement.** Opening the app after
+- 0.2.3: two open screens no longer erase each other's unsent edits, and the
+  first automated tests. **Shipped 2026-12-24.**
+- Next patch: **the cold-start fix, pending one measurement.** Opening the app after
   the Apps Script has sat idle overnight appears to take ~33 s against an
   `API_TIMEOUT` of 12 s, so it times out and shows the offline message. Measured
   once on 2026-08-15 (33.0 s cold, then 2.6 s and 2.7 s warm). **One reading is
