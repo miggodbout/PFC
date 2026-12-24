@@ -75,13 +75,15 @@ this machine.
 
 ## Automated Tests
 
-From the repo root: `node --test`. It takes about a second and needs nothing
-installed but Node. Run it before every push that changes `control/`.
+From the repo root: `node --test`. It takes a few seconds and needs nothing
+installed but Node and Chrome or Edge. Run it before every push that changes `control/`.
 
 - The tests are in `tests/`. Each file says at the top what it protects.
 - They run the real `common.js`, `Code.js` and `sw.js` against a pretend phone
   and a pretend Google Sheet. **Never point a test at the live script or a real
   building.**
+- **A check worth running is saved in `tests/`, never in a scratch folder.** The
+  0.2 build wrote at least 79 checks and lost them that way.
 - Every bug fixed leaves one test behind. Write it first and see it fail.
 - A test marked `todo` is a known fault that is not fixed yet.
 - Node is for tests only. The app itself still has no build step and no npm.
