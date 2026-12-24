@@ -73,6 +73,21 @@ this machine.
 
 ---
 
+## Automated Tests
+
+From the repo root: `node --test`. It takes about a second and needs nothing
+installed but Node. Run it before every push that changes `control/`.
+
+- The tests are in `tests/`. Each file says at the top what it protects.
+- They run the real `common.js`, `Code.js` and `sw.js` against a pretend phone
+  and a pretend Google Sheet. **Never point a test at the live script or a real
+  building.**
+- Every bug fixed leaves one test behind. Write it first and see it fail.
+- A test marked `todo` is a known fault that is not fixed yet.
+- Node is for tests only. The app itself still has no build step and no npm.
+
+---
+
 ## Writing Standard
 
 **UI text follows ASD-STE100 Simplified Technical English.** Every word the crew reads on a screen obeys these rules. A worker reads his phone in bad light, in a hurry, wearing gloves. Ambiguity costs him time.
