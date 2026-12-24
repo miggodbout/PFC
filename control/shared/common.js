@@ -630,11 +630,12 @@ var Store = {
   /** Writes one key. Returns false when storage is full or blocked. */
   write: function (name, value) {
     try {
-      localStorage.setItem(STORE_PREFIX + name, JSON.stringify(value));
+      var text = JSON.stringify(value);
+      localStorage.setItem(STORE_PREFIX + name, text);
       // Every change to the shelf moves the counter the painted-record memo
       // in paintedRecords() watches. It sits here, and not in the four
       // callers, because one missed bump paints a stale flag on a screen.
-      if (name === 'outbox') jobsRev += 1;
+      if (name === 'outbox') { jobsRev += 1; this._jobsRaw = text; }
       return true;
     } catch (e) {
       return false;
@@ -834,15 +835,31 @@ var Store = {
   */
 
   /*
-     The shelf is read once per page load and kept in memory. Painting a
-     floor of 48 chips asks for it about 700 times, and every ask is a
-     JSON.parse of the whole key. Every write below refreshes the memo.
+     The shelf is kept in memory. Painting a floor of 48 chips asks for it
+     about 700 times, and a JSON.parse on every ask is too slow.
+
+     THE MEMORY IS CHECKED AGAINST THE PHONE ON EVERY ASK. Another screen
+     can be alive at the same time: a second tab, or a page kept ready
+     behind the Back button. It writes the same key. Trusting the memory
+     alone made the older screen save over the newer one's unsent edits.
+     Comparing the text is cheap. It is parsed again only when it differs.
   */
-  _jobs: null,
+  _jobs:    null,
+  _jobsRaw: null,   // the stored text _jobs was built from
 
   /** Every job on the shelf, keyed. */
   jobs: function () {
-    if (!this._jobs) this._jobs = this.read('outbox', {});
+    var raw;
+    try {
+      raw = localStorage.getItem(STORE_PREFIX + 'outbox');
+    } catch (e) {
+      return this._jobs || (this._jobs = {});    // storage is blocked
+    }
+    if (!this._jobs || raw !== this._jobsRaw) {
+      this._jobs    = this.read('outbox', {});
+      this._jobsRaw = raw;
+      jobsRev += 1;                              // the painted memo is stale too
+    }
     return this._jobs;
   },
 
@@ -1056,6 +1073,11 @@ var paintedMemo = { id: null, rev: -1, records: null };
 
 function paintedRecords(copy) {
   if (!copy) return [];
+
+  // Asked for before the memo is trusted. This is what notices an edit made
+  // on another screen, and it moves jobsRev when it finds one.
+  var jobs = Store.jobs();
+
   if (paintedMemo.id === copy.id && paintedMemo.rev === jobsRev && paintedMemo.records) {
     return paintedMemo.records;
   }
@@ -1064,7 +1086,6 @@ function paintedRecords(copy) {
   var index = {};
   out.forEach(function (record, i) { index[record.record_id] = i; });
 
-  var jobs = Store.jobs();
   Object.keys(jobs).forEach(function (key) {
     var job = jobs[key];
     if (job.kind !== 'record' || job.held) return;
@@ -1867,6 +1888,15 @@ function settleJob(job, retry, error, burn) {
   if (typeof window === 'undefined') return;
 
   window.addEventListener('online', function () { Queue.wake(); });
+
+  // Another tab changed the queue, or this page came back from behind the
+  // Back button. Draw again, so the screen shows what the phone now holds.
+  window.addEventListener('storage', function (event) {
+    if (event.key === STORE_PREFIX + 'outbox') Queue.changed();
+  });
+  window.addEventListener('pageshow', function (event) {
+    if (event.persisted) { Queue.changed(); Queue.wake(); }
+  });
 
   // iOS wakes a backgrounded web app without firing online. Coming back to
   // the app is the moment worth trying again.
