@@ -8,7 +8,7 @@ This file records facts only. It makes no decision and gives no recommendation.
 Every claim carries a source URL. Where Google publishes no answer, the file says
 so plainly.
 
-Code under review: `C:\Users\Dako\Projects\PFC\control\appscript\Code.js`.
+Code under review: `control/appscript/Code.js`.
 
 ---
 

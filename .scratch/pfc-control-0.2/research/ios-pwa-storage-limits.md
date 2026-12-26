@@ -295,7 +295,7 @@ that lasts.
 
 ## 7. The sessionStorage trap in a home screen web app
 
-The current code in `C:\Users\Dako\Projects\PFC\control\shared\common.js` uses
+The current code in `control/shared/common.js` uses
 `sessionStorage` in the `Store` object (lines 285 to 343). It writes to the key
 `pfc.control.v1.local`. Here are the facts that apply to that choice.
 
